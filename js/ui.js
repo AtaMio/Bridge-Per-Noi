@@ -28,6 +28,12 @@ function createCardDOM(c, isVisible, onClickHandler, canClick) {
     return cardEl;
 }
 
+function getDummySeat() {
+    if (!gameState.declarer) return null;
+    const idx = PLAYERS.indexOf(gameState.declarer);
+    return idx === -1 ? null : PLAYERS[(idx + 2) % 4];
+}
+
 function isHumanTurn(seat) {
     if (gameState.mode === 'solo') {
         if (!gameState.biddingEnded) {
@@ -43,6 +49,14 @@ function isHumanTurn(seat) {
     } else if (gameState.mode === 'insegnare') {
         return gameState.mySeatsInsegnare.includes(seat);
     } else {
+        if (!gameState.biddingEnded) {
+            return gameState.mySeat === seat;
+        }
+        const dummy = getDummySeat();
+        if (dummy && seat === dummy) {
+            // Nel Bridge il morto è giocato dal dichiarante
+            return gameState.mySeat === gameState.declarer;
+        }
         return gameState.mySeat === seat;
     }
 }
@@ -128,8 +142,10 @@ function updateUI() {
         }
 
         let isVisitor = (gameState.mySeat === 'spectator');
-        let isVisible = isVisitor || isMyPosition || gameState.revealed;
-        if (gameState.mode === 'amici' && !isMyPosition && gameState.mySeat !== 'spectator') {
+        const dummySeat = getDummySeat();
+        const isDummyExposed = gameState.biddingEnded && !!gameState.contract && p === dummySeat && ((gameState.playedCards && gameState.playedCards.length > 0) || PLAYERS[gameState.currentTurn] === dummySeat);
+        let isVisible = isVisitor || isMyPosition || gameState.revealed || isDummyExposed;
+        if (gameState.mode === 'amici' && !isMyPosition && !isDummyExposed && gameState.mySeat !== 'spectator') {
             isVisible = false;
         }
 
@@ -193,6 +209,29 @@ function updateUI() {
             }
         }
     });
+
+    const scoreTracker = document.getElementById('score-tracker');
+    const trickArea = document.getElementById('trick-area');
+    const statusBar = document.getElementById('status-bar');
+    if (gameState.biddingEnded && gameState.contract) {
+        if (scoreTracker) scoreTracker.style.display = 'block';
+        if (trickArea) trickArea.style.display = 'grid';
+        const tricksNsEl = document.getElementById('tricks-ns');
+        const tricksEwEl = document.getElementById('tricks-ew');
+        if (tricksNsEl) tricksNsEl.innerText = gameState.tricksWon.ns;
+        if (tricksEwEl) tricksEwEl.innerText = gameState.tricksWon.ew;
+        if (statusBar) {
+            const totalT = gameState.tricksWon.ns + gameState.tricksWon.ew;
+            if (totalT < 13) {
+                const turnSeat = PLAYERS[gameState.currentTurn];
+                const turnName = gameState.playersNames[turnSeat] ? ` (${gameState.playersNames[turnSeat]})` : '';
+                statusBar.innerText = `Contratto: ${gameState.contract} (${gameState.declarer.toUpperCase()}) — Tocca a ${turnSeat.toUpperCase()}${turnName}`;
+            }
+        }
+    } else if (!gameState.biddingEnded) {
+        if (scoreTracker) scoreTracker.style.display = 'none';
+        if (trickArea) trickArea.style.display = 'none';
+    }
 
     renderBiddingHistory();
     renderBiddingBox();

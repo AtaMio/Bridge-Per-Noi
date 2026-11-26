@@ -59,8 +59,9 @@
         .player-label { background: rgba(8, 28, 21, 0.9); padding: 4px 10px; border-radius: 8px; font-size: 0.85rem; font-weight: bold; margin: 3px 0; border: 1px solid #52b788; z-index: 50; white-space: nowrap; text-align: center; color: #52b788; display: flex; align-items: center; justify-content: center; gap: 4px; }
 
         /* Grafica Carte */
-        .card { background: #ffffff; color: #212529; width: 64px; height: 92px; border-radius: 6px; border: 1px solid #adb5bd; position: relative; cursor: pointer; box-shadow: 2px 3px 6px rgba(0,0,0,0.4); user-select: none; transition: transform 0.15s ease, z-index 0.15s ease; flex-shrink: 0; }
-        .card:hover { transform: translateY(-10px) scale(1.08); z-index: 100 !important; }
+        .card { background: #ffffff; color: #212529; width: 64px; height: 92px; border-radius: 6px; border: 1px solid #adb5bd; position: relative; cursor: default; box-shadow: 2px 3px 6px rgba(0,0,0,0.4); user-select: none; transition: transform 0.15s ease, z-index 0.15s ease; flex-shrink: 0; }
+        .card-clickable { cursor: pointer; }
+        .card-clickable:hover { transform: translateY(-10px) scale(1.08); z-index: 100 !important; }
         .card-clickable { border: 2px solid #52b788 !important; box-shadow: 0 0 8px #52b788; }
         
         /* Valore e Seme in Alto a Sinistra */
@@ -149,9 +150,9 @@
 .exposed-vertical-suit-row .card { transform:rotate(90deg); transform-origin:center center; margin-left:-38px !important; }
 .exposed-vertical-suit-row .card:first-child { margin-left:0 !important; }
 .faces-left .exposed-vertical-suit-row .card { transform:rotate(90deg); transform-origin:center center; }
-.faces-left .exposed-vertical-suit-row .card:hover { transform:rotate(90deg) translateY(-5px) scale(1.05); }
+.faces-left .exposed-vertical-suit-row .card-clickable:hover { transform:rotate(90deg) translateY(-5px) scale(1.05); }
 .faces-right .exposed-vertical-suit-row .card { transform:rotate(-90deg); transform-origin:center center; }
-.faces-right .exposed-vertical-suit-row .card:hover { transform:rotate(-90deg) translateY(-5px) scale(1.05); }
+.faces-right .exposed-vertical-suit-row .card-clickable:hover { transform:rotate(-90deg) translateY(-5px) scale(1.05); }
 .mirror-suit-order .exposed-vertical-suit-row { flex-direction:row-reverse; }
 
 

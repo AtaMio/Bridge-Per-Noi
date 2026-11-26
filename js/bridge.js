@@ -64,10 +64,13 @@ function selectCard(seat, idx) {
     if (!gameState.biddingEnded || gameState.isProcessingTrick) return;
 
     let turnPlayer = PLAYERS[gameState.currentTurn];
-    // In multiplayer a client may play only cards belonging to its assigned seat.
-    // This prevents one browser from acting on every hand just because it is the current turn.
+    // In multiplayer a client may play cards belonging to its assigned seat,
+    // or dummy's cards when the client is the declarer.
     if (gameState.mode !== 'solo') {
+        const dummySeat = (typeof getDummySeat === 'function') ? getDummySeat() : null;
+        const isDeclarerPlayingDummy = gameState.mode === 'amici' && dummySeat && seat === dummySeat && gameState.mySeat === gameState.declarer;
         const ownsSeat = gameState.mySeat === seat ||
+            isDeclarerPlayingDummy ||
             (Array.isArray(gameState.mySeatsInsegnare) && gameState.mySeatsInsegnare.includes(seat));
         if (!ownsSeat) return;
     }
@@ -93,12 +96,15 @@ function selectCard(seat, idx) {
     gameState.trick[seat] = card;
     gameState.currentTurn = (gameState.currentTurn + 1) % 4;
 
-    saveMultiplayerState();
-    updateUI();
-
     let playedCardsCount = PLAYERS.filter(p => gameState.trick[p] !== null).length;
     if (playedCardsCount === 4) {
         gameState.isProcessingTrick = true;
+    }
+
+    saveMultiplayerState();
+    updateUI();
+
+    if (playedCardsCount === 4) {
         scheduleRobotMove(evaluateTrick, 1200);
     } else {
         checkRobotTurn();

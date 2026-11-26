@@ -117,7 +117,13 @@ function syncMultiplayerState() {
         gameState.dealer = tableData.dealer ?? gameState.dealer;
         gameState.boardNum = tableData.boardNum ?? gameState.boardNum;
         gameState.currentTurn = tableData.currentTurn ?? gameState.currentTurn;
-        gameState.trick = tableData.trick || { north: null, east: null, south: null, west: null };
+        const rawTrick = tableData.trick || {};
+        gameState.trick = {
+            north: rawTrick.north || null,
+            east: rawTrick.east || null,
+            south: rawTrick.south || null,
+            west: rawTrick.west || null
+        };
         gameState.trickLedSuit = tableData.trickLedSuit ?? null;
         gameState.tricksWon = tableData.tricksWon || { ns: 0, ew: 0 };
         gameState.trickHistory = tableData.trickHistory || [];

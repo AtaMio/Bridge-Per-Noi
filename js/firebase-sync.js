@@ -46,7 +46,14 @@
     if (pin && !applyingRemote && window.bridgeFirebaseReady) {
       try {
         const data = JSON.parse(String(value));
-        tableRef(pin).update(data).catch(error => console.error('Salvataggio Firebase:', error));
+        // Usa set() sui singoli rami o update con espliciti null/array vuoti tramite set() per evitare che Firebase mantenga vecchie prese o vecchie licite
+        const payload = Object.assign({}, data);
+        // Preserva eventuale nodo voice senza sovrascriverlo con null
+        Object.keys(payload).forEach(k => {
+          if (k !== 'voice') {
+            tableRef(pin).child(k).set(payload[k]).catch(error => console.error('Salvataggio Firebase (' + k + '):', error));
+          }
+        });
         subscribe(pin);
       } catch (error) { console.error('Dati tavolo non validi:', error); }
     }
