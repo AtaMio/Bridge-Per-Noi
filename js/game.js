@@ -9,6 +9,7 @@ function initNewBoard() {
     gameState.tricksWon = { ns: 0, ew: 0 };
     gameState.trickLedSuit = null;
     gameState.isProcessingTrick = false;
+    gameState.trickWaitingClear = false;
     gameState.playedCards = [];
     gameState.trickHistory = [];
     gameState.robotMemory = {};

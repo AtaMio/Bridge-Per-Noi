@@ -1104,8 +1104,7 @@ function robotPlayStep() {
 
     const count = PLAYERS.filter(p=>gameState.trick[p]!==null).length;
     if (count===4) {
-        gameState.isProcessingTrick = true;
-        scheduleRobotMove(evaluateTrick,1100);
+        finalizeTrickKeepOnTable();
     } else checkRobotTurn();
 }
 

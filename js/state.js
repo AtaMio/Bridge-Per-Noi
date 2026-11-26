@@ -33,6 +33,7 @@ let gameState = {
     mySeat: 'south',
     mySeatsInsegnare: [],
     isProcessingTrick: false,
+    trickWaitingClear: false,
     playedCards: [],
     trickHistory: [],
     robotMemory: {},

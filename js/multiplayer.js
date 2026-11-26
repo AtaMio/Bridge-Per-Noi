@@ -68,6 +68,7 @@ function saveMultiplayerState() {
     tableData.currentTurn = gameState.currentTurn;
     tableData.trick = gameState.trick;
     tableData.trickLedSuit = gameState.trickLedSuit;
+    tableData.trickWaitingClear = !!gameState.trickWaitingClear;
     tableData.tricksWon = gameState.tricksWon;
     tableData.trickHistory = gameState.trickHistory;
     tableData.playedCards = gameState.playedCards;
@@ -125,6 +126,7 @@ function syncMultiplayerState() {
             west: rawTrick.west || null
         };
         gameState.trickLedSuit = tableData.trickLedSuit ?? null;
+        gameState.trickWaitingClear = !!tableData.trickWaitingClear;
         gameState.tricksWon = tableData.tricksWon || { ns: 0, ew: 0 };
         gameState.trickHistory = tableData.trickHistory || [];
         gameState.playedCards = tableData.playedCards || [];

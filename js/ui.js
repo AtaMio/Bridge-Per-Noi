@@ -220,12 +220,26 @@ function updateUI() {
         const tricksEwEl = document.getElementById('tricks-ew');
         if (tricksNsEl) tricksNsEl.innerText = gameState.tricksWon.ns;
         if (tricksEwEl) tricksEwEl.innerText = gameState.tricksWon.ew;
+        const centerAreaEl = document.getElementById('center-area');
+        const turnSeat = PLAYERS[gameState.currentTurn];
+        const turnName = gameState.playersNames[turnSeat] ? ` (${gameState.playersNames[turnSeat]})` : '';
+        if (centerAreaEl) {
+            if (gameState.trickWaitingClear && isHumanTurn(turnSeat)) {
+                centerAreaEl.classList.add('trick-ready-to-clear');
+                centerAreaEl.title = 'Tocca il tavolo per raccogliere le carte';
+            } else {
+                centerAreaEl.classList.remove('trick-ready-to-clear');
+                centerAreaEl.title = '';
+            }
+        }
         if (statusBar) {
             const totalT = gameState.tricksWon.ns + gameState.tricksWon.ew;
             if (totalT < 13) {
-                const turnSeat = PLAYERS[gameState.currentTurn];
-                const turnName = gameState.playersNames[turnSeat] ? ` (${gameState.playersNames[turnSeat]})` : '';
-                statusBar.innerText = `Contratto: ${gameState.contract} (${gameState.declarer.toUpperCase()}) — Tocca a ${turnSeat.toUpperCase()}${turnName}`;
+                if (gameState.trickWaitingClear) {
+                    statusBar.innerText = `Presa vinta da ${turnSeat.toUpperCase()}${turnName} — Tocca il tavolo per raccogliere le carte e giocare`;
+                } else {
+                    statusBar.innerText = `Contratto: ${gameState.contract} (${gameState.declarer.toUpperCase()}) — Tocca a ${turnSeat.toUpperCase()}${turnName}`;
+                }
             }
         }
     } else if (!gameState.biddingEnded) {

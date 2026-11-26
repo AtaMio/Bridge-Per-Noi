@@ -437,3 +437,11 @@
 
 /* Branding */
 .by-ata { font-size: .42em; font-weight: 600; color: #d8f3dc; white-space: nowrap; vertical-align: middle; }
+
+/* Evidenziazione tavolo quando le 4 carte della presa attendono di essere raccolte */
+.center-area.trick-ready-to-clear { cursor: pointer; }
+.center-area.trick-ready-to-clear .trick-area {
+    border-radius: 14px;
+    box-shadow: 0 0 18px rgba(82, 183, 136, 0.85);
+    background: rgba(8, 28, 21, 0.25);
+}

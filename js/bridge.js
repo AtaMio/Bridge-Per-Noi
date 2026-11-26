@@ -28,40 +28,76 @@ function undoLastBid() {
 function toggleAlert() { alert('Allert registrato.'); }
 
 function checkBiddingEnd() {
-    if (gameState.bids.length >= 4) {
-        let last3 = gameState.bids.slice(-3);
-        let last4 = gameState.bids.slice(-4);
+    let validBids = gameState.bids.filter(b => b !== 'Passo' && b !== 'X' && b !== 'XX');
+    let last3 = gameState.bids.slice(-3);
+    let last4 = gameState.bids.slice(-4);
 
-        if ((gameState.bids.length === 4 && last4.every(b => b === 'Passo')) ||
-            (gameState.bids.length > 4 && last3.every(b => b === 'Passo'))) {
+    // 4 Passo iniziali = tutti passo; oppure 3 Passo consecutivi dopo almeno una dichiarazione valida
+    const isAllPass = (gameState.bids.length === 4 && validBids.length === 0 && last4.every(b => b === 'Passo'));
+    const isThreePassesAfterBid = (validBids.length > 0 && gameState.bids.length >= 4 && last3.every(b => b === 'Passo'));
 
-            gameState.biddingEnded = true;
-            let validBids = gameState.bids.filter(b => b !== 'Passo' && b !== 'X' && b !== 'XX');
+    if (isAllPass || isThreePassesAfterBid) {
+        gameState.biddingEnded = true;
 
-            if (validBids.length === 0) {
-                document.getElementById('status-bar').innerText = 'Tutti Passo - Smazzata licitata a vuoto.';
-                showHandSummary();
-                return;
-            }
-
-            gameState.contract = validBids[validBids.length - 1];
-            let lastBidIdx = gameState.bids.lastIndexOf(gameState.contract);
-            let declarerIdx = (gameState.dealer + lastBidIdx) % 4;
-            gameState.declarer = PLAYERS[declarerIdx];
-
-            gameState.trumpSuit = gameState.contract.includes('NT') ? 'NT' : gameState.contract.slice(-1);
-            let leaderIdx = (declarerIdx + 1) % 4;
-            gameState.currentTurn = leaderIdx;
-
-            document.getElementById('status-bar').innerText = `Contratto: ${gameState.contract} (${gameState.declarer.toUpperCase()}). Muove ${PLAYERS[leaderIdx].toUpperCase()}`;
-            document.getElementById('score-tracker').style.display = 'block';
-            document.getElementById('trick-area').style.display = 'grid';
+        if (validBids.length === 0) {
+            document.getElementById('status-bar').innerText = 'Tutti Passo - Smazzata licitata a vuoto.';
+            showHandSummary();
+            return;
         }
+
+        gameState.contract = validBids[validBids.length - 1];
+        let lastBidIdx = gameState.bids.lastIndexOf(gameState.contract);
+        let declarerIdx = (gameState.dealer + lastBidIdx) % 4;
+        gameState.declarer = PLAYERS[declarerIdx];
+
+        gameState.trumpSuit = gameState.contract.includes('NT') ? 'NT' : gameState.contract.slice(-1);
+        let leaderIdx = (declarerIdx + 1) % 4;
+        gameState.currentTurn = leaderIdx;
+
+        document.getElementById('status-bar').innerText = `Contratto: ${gameState.contract} (${gameState.declarer.toUpperCase()}). Muove ${PLAYERS[leaderIdx].toUpperCase()}`;
+        document.getElementById('score-tracker').style.display = 'block';
+        document.getElementById('trick-area').style.display = 'grid';
     }
 }
 
+function clearCompletedTrickByLeader() {
+    if (!gameState.trickWaitingClear) return false;
+    const leaderSeat = PLAYERS[gameState.currentTurn];
+    if (gameState.mode !== 'solo') {
+        const dummySeat = (typeof getDummySeat === 'function') ? getDummySeat() : null;
+        const isDeclarerActingForDummy = gameState.mode === 'amici' && dummySeat && leaderSeat === dummySeat && gameState.mySeat === gameState.declarer;
+        const canClear = gameState.mySeat === leaderSeat ||
+            isDeclarerActingForDummy ||
+            (Array.isArray(gameState.mySeatsInsegnare) && gameState.mySeatsInsegnare.includes(leaderSeat));
+        if (!canClear) return false;
+    } else {
+        if (!isHumanTurn(leaderSeat)) return false;
+    }
+
+    PLAYERS.forEach(p => gameState.trick[p] = null);
+    gameState.trickLedSuit = null;
+    gameState.trickWaitingClear = false;
+    gameState.isProcessingTrick = false;
+
+    const turnName = gameState.playersNames[leaderSeat] ? ` (${gameState.playersNames[leaderSeat]})` : '';
+    const statusEl = document.getElementById('status-bar');
+    if (statusEl) {
+        statusEl.innerText = `Contratto: ${gameState.contract} (${gameState.declarer.toUpperCase()}) — Tocca a ${leaderSeat.toUpperCase()}${turnName}`;
+    }
+
+    saveMultiplayerState();
+    updateUI();
+    checkRobotTurn();
+    return true;
+}
+
 function selectCard(seat, idx) {
-    if (!gameState.biddingEnded || gameState.isProcessingTrick) return;
+    if (!gameState.biddingEnded) return;
+    if (gameState.trickWaitingClear) {
+        // Se chi deve giocare tocca direttamente una sua carta, raccoglie prima la presa sul tavolo e poi gioca la carta
+        if (!clearCompletedTrickByLeader()) return;
+    }
+    if (gameState.isProcessingTrick) return;
 
     let turnPlayer = PLAYERS[gameState.currentTurn];
     // In multiplayer a client may play cards belonging to its assigned seat,
@@ -98,20 +134,15 @@ function selectCard(seat, idx) {
 
     let playedCardsCount = PLAYERS.filter(p => gameState.trick[p] !== null).length;
     if (playedCardsCount === 4) {
-        gameState.isProcessingTrick = true;
-    }
-
-    saveMultiplayerState();
-    updateUI();
-
-    if (playedCardsCount === 4) {
-        scheduleRobotMove(evaluateTrick, 1200);
+        finalizeTrickKeepOnTable();
     } else {
+        saveMultiplayerState();
+        updateUI();
         checkRobotTurn();
     }
 }
 
-function evaluateTrick() {
+function finalizeTrickKeepOnTable() {
     let winningPlayer = null;
     let highestRank = -1;
 
@@ -145,8 +176,10 @@ function evaluateTrick() {
         gameState.tricksWon.ew++;
     }
 
-    document.getElementById('tricks-ns').innerText = gameState.tricksWon.ns;
-    document.getElementById('tricks-ew').innerText = gameState.tricksWon.ew;
+    const tricksNsEl = document.getElementById('tricks-ns');
+    const tricksEwEl = document.getElementById('tricks-ew');
+    if (tricksNsEl) tricksNsEl.innerText = gameState.tricksWon.ns;
+    if (tricksEwEl) tricksEwEl.innerText = gameState.tricksWon.ew;
 
     const completedTrick = {};
     PLAYERS.forEach(p => completedTrick[p] = gameState.trick[p]);
@@ -156,24 +189,47 @@ function evaluateTrick() {
         cards: completedTrick,
         winner: winningPlayer
     });
-    PLAYERS.forEach(p => gameState.trick[p] = null);
-    gameState.trickLedSuit = null;
 
     let winnerIdx = PLAYERS.indexOf(winningPlayer);
     gameState.currentTurn = winnerIdx;
-    gameState.isProcessingTrick = false;
 
     let totalTricks = gameState.tricksWon.ns + gameState.tricksWon.ew;
     if (totalTricks === 13) {
+        // Alla 13a presa lascia comunque le ultime 4 carte visibili o le raccoglie dopo 1.5s e mostra il riepilogo
+        gameState.trickWaitingClear = false;
+        gameState.isProcessingTrick = false;
         document.getElementById('status-bar').innerText = `Smazzata Conclusa! Prese N/S: ${gameState.tricksWon.ns} | Prese E/O: ${gameState.tricksWon.ew}. Clicca "Prossima Smazzata" per continuare.`;
+        saveMultiplayerState();
+        updateUI();
         showHandSummary();
-    } else {
-        document.getElementById('status-bar').innerText = `Presa vinta da ${winningPlayer.toUpperCase()}. Tocca a ${winningPlayer.toUpperCase()}`;
-        checkRobotTurn();
+        return;
     }
+
+    // Le 4 carte restano sul tavolo finché chi ha vinto la presa (e deve giocare) non tocca il tavolo!
+    gameState.trickWaitingClear = true;
+    gameState.isProcessingTrick = false;
+
+    const winnerName = gameState.playersNames[winningPlayer] ? ` (${gameState.playersNames[winningPlayer]})` : '';
+    document.getElementById('status-bar').innerText = `Presa vinta da ${winningPlayer.toUpperCase()}${winnerName}. Tocca il tavolo per raccogliere le carte e giocare.`;
 
     saveMultiplayerState();
     updateUI();
+
+    // In modalità Solo, se tocca a un robot giocare dopo la presa, raccoglie dopo una breve pausa
+    if (gameState.mode === 'solo' && !isHumanTurn(winningPlayer)) {
+        scheduleRobotMove(() => {
+            PLAYERS.forEach(p => gameState.trick[p] = null);
+            gameState.trickLedSuit = null;
+            gameState.trickWaitingClear = false;
+            saveMultiplayerState();
+            updateUI();
+            checkRobotTurn();
+        }, 1200);
+    }
+}
+
+function evaluateTrick() {
+    finalizeTrickKeepOnTable();
 }
 
 function formatHandBySuitsHTML(hand) {
