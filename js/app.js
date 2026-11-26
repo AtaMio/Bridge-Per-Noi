@@ -26,8 +26,12 @@ function scheduleRobotMove(fn, delay) {
     }, delay);
 }
 
-setInterval(syncMultiplayerState, 1000);
-window.addEventListener('storage', syncMultiplayerState);
+setInterval(() => {
+    if (typeof syncMultiplayerState === 'function') syncMultiplayerState();
+}, 1000);
+window.addEventListener('storage', () => {
+    if (typeof syncMultiplayerState === 'function') syncMultiplayerState();
+});
 
 function startGameSolo() {
     gameState.mode = 'solo';

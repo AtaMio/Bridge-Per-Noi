@@ -20,7 +20,6 @@
       el = document.createElement('audio');
       el.autoplay = true;
       el.playsInline = true;
-      el.setAttribute(' playsinline', '');
       el.id = 'bridge-audio-' + remote;
       el.style.display = 'none';
       document.body.appendChild(el);
