@@ -46,7 +46,7 @@
     if (pin && !applyingRemote && window.bridgeFirebaseReady) {
       try {
         const data = JSON.parse(String(value));
-        tableRef(pin).set(data).catch(error => console.error('Salvataggio Firebase:', error));
+        tableRef(pin).update(data).catch(error => console.error('Salvataggio Firebase:', error));
         subscribe(pin);
       } catch (error) { console.error('Dati tavolo non validi:', error); }
     }
