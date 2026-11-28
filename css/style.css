@@ -445,3 +445,148 @@
     box-shadow: 0 0 18px rgba(82, 183, 136, 0.85);
     background: rgba(8, 28, 21, 0.25);
 }
+
+
+/* =====================================================================
+   ADATTAMENTO MOBILE (SMARTPHONE <= 680px)
+   Non modifica in alcun modo monitor desktop e iPad
+   ===================================================================== */
+@media (max-width: 680px) {
+    html, body {
+        height: auto !important;
+        min-height: 100vh;
+        overflow-x: hidden !important;
+        overflow-y: auto !important;
+    }
+
+    #game-container {
+        height: auto !important;
+        min-height: 100vh;
+        width: 100% !important;
+    }
+
+    #status-bar {
+        position: sticky;
+        top: 0;
+        z-index: 500;
+        font-size: 0.9rem;
+        padding: 8px 6px;
+    }
+
+    /* Impila le 3 colonne una sotto l'altra: Tavolo in alto, Licite al centro, Comandi in basso */
+    .main-layout {
+        display: flex !important;
+        flex-direction: column !important;
+        height: auto !important;
+        overflow: visible !important;
+    }
+
+    .center-panel {
+        order: 1;
+        width: 100% !important;
+        min-height: 440px;
+        padding: 6px 0;
+        overflow: hidden;
+    }
+
+    .right-panel {
+        order: 2;
+        width: 100% !important;
+        min-width: 0 !important;
+        border-left: none !important;
+        border-top: 2px solid #2d6a4f;
+        overflow-y: visible !important;
+    }
+
+    .left-panel {
+        order: 3;
+        width: 100% !important;
+        min-width: 0 !important;
+        border-right: none !important;
+        border-top: 2px solid #2d6a4f;
+        overflow-y: visible !important;
+    }
+
+    /* Griglia del tavolo ottimizzata per la larghezza dello smartphone */
+    .table-grid {
+        width: 100% !important;
+        height: auto !important;
+        min-height: 430px;
+        grid-template-rows: 135px minmax(150px, 1fr) 135px !important;
+        grid-template-columns: 78px minmax(0, 1fr) 78px !important;
+        padding: 4px !important;
+    }
+
+    /* Carte leggermente più compatte per entrare tutte senza tagli */
+    .card {
+        width: 48px !important;
+        height: 70px !important;
+    }
+    .card-val { font-size: 12px !important; }
+    .card-suit-sm { font-size: 10px !important; }
+    .card-suit-center { font-size: 20px !important; }
+    .card-back-pattern { font-size: 22px !important; }
+
+    #cards-top, #cards-bottom { height: 78px !important; }
+    #cards-top .card, #cards-bottom .card { margin-left: -28px !important; }
+    #cards-top .card:first-child, #cards-bottom .card:first-child { margin-left: 0 !important; }
+
+    .horizontal-suit-groups { min-height: 125px !important; }
+    .horizontal-suit-row { height: 26px !important; }
+    .horizontal-suit-row .card { margin-left: -34px !important; }
+    .horizontal-suit-row .card:first-child { margin-left: 0 !important; }
+
+    .vertical-stack { max-height: 230px !important; }
+    .vertical-stack .card { margin-top: -54px !important; }
+    .vertical-stack .card:first-child { margin-top: 0 !important; }
+
+    /* Morto e mani scoperte su schermo stretto */
+    .dummy-container { gap: 5px !important; }
+    .dummy-suit-col { width: 48px !important; }
+    .dummy-suit-col .card { margin-top: -52px !important; }
+    .dummy-suit-col .card:first-child { margin-top: 0 !important; }
+
+    .exposed-horizontal-hand { gap: 3px !important; min-height: 120px !important; }
+    .exposed-suit-column { width: 48px !important; min-width: 48px !important; }
+    .exposed-suit-column .card { margin-top: -52px !important; }
+    .exposed-suit-column .card:first-child { margin-top: 0 !important; }
+
+    .exposed-vertical-suit-row { height: 48px !important; min-height: 48px !important; }
+    .exposed-vertical-suit-row .card { margin-left: -32px !important; }
+
+    /* Area centrale delle 4 carte giocate */
+    .trick-area {
+        width: 170px !important;
+        height: 170px !important;
+    }
+    .trick-card-slot {
+        width: 48px !important;
+        height: 70px !important;
+    }
+
+    /* Etichette giocatori più leggibili su schermo piccolo */
+    .player-label {
+        font-size: 0.72rem !important;
+        padding: 3px 6px !important;
+    }
+
+    /* Pulsanti offerte comodi per il tocco */
+    .bid-cell-btn {
+        padding: 10px 2px !important;
+        font-size: 0.85rem !important;
+    }
+    .special-btn {
+        padding: 10px 4px !important;
+        font-size: 0.82rem !important;
+    }
+
+    /* Pannelli iniziali e lobby adatti al telefono */
+    .panel-overlay {
+        overflow-y: auto !important;
+        justify-content: flex-start !important;
+        padding-top: 30px !important;
+    }
+    .panel-overlay h1 { font-size: 2rem !important; }
+    .panel-btn { min-width: 90% !important; width: 90% !important; }
+    .lobby-group, .seat-grid { width: 90% !important; }
+}
