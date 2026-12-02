@@ -259,20 +259,12 @@ function syncMultiplayerState() {
         gameState.bids = (typeof normalizeBidsArray === 'function') ? normalizeBidsArray(tableData.bids) : (Array.isArray(tableData.bids) ? tableData.bids : []);
         gameState.currentBidder = tableData.currentBidder ?? gameState.currentBidder;
         gameState.dealer = tableData.dealer ?? gameState.dealer;
-        gameState.biddingEnded = !!tableData.biddingEnded;
         gameState.handCompleted = !!tableData.handCompleted;
-        gameState.contract = tableData.contract ?? null;
-        gameState.declarer = tableData.declarer ?? null;
-        gameState.trumpSuit = tableData.trumpSuit ?? (gameState.contract && gameState.contract.includes('NT') ? 'NT' : gameState.contract?.slice(-1));
-        gameState.currentTurn = tableData.currentTurn ?? gameState.currentTurn;
         gameState.hands = tableData.hands;
         gameState.initialHands = tableData.initialHands || tableData.hands;
         gameState.boardNum = tableData.boardNum ?? gameState.boardNum;
-        // Ricalcolo locale solo dopo aver applicato dealer e licita ricevuti.
-        // Se la licita termina qui, checkBiddingEnd imposta il turno d'attacco corretto.
-        if (!gameState.biddingEnded && typeof checkBiddingEnd === 'function') {
-            checkBiddingEnd();
-        }
+        // La licita ricevuta è la fonte autorevole: non fidarsi di contract/declarer
+        // salvati da un client che potrebbe aver pubblicato uno stato parziale o obsoleto.
         const rawTrick = tableData.trick || {};
         gameState.trick = {
             north: rawTrick.north || null,
@@ -284,9 +276,26 @@ function syncMultiplayerState() {
         gameState.trickWaitingClear = !!tableData.trickWaitingClear;
         gameState.tricksWon = tableData.tricksWon || { ns: 0, ew: 0 };
         gameState.trickHistory = tableData.trickHistory || [];
-        gameState.playedCards = tableData.playedCards || [];
-        // contract/declarer/trumpSuit/currentTurn sono già stati caricati prima
-        // del controllo della fine licita, per non sovrascrivere il turno appena calcolato.
+        gameState.playedCards = Array.isArray(tableData.playedCards) ? tableData.playedCards : [];
+        const trickHasCards = PLAYERS.some(seat => !!gameState.trick[seat]);
+        const playAlreadyStarted = gameState.playedCards.length > 0 || trickHasCards ||
+            (gameState.trickHistory && gameState.trickHistory.length > 0);
+        const remoteTurn = Number.isInteger(Number(tableData.currentTurn)) ? Number(tableData.currentTurn) : gameState.currentTurn;
+        const auction = (typeof getAuctionResult === 'function')
+            ? getAuctionResult(gameState.bids, gameState.dealer)
+            : null;
+        if (auction && auction.ended) {
+            checkBiddingEnd();
+            if (!auction.allPass && playAlreadyStarted) gameState.currentTurn = remoteTurn;
+        } else {
+            gameState.biddingEnded = false;
+            gameState.contract = null;
+            gameState.declarer = null;
+            gameState.trumpSuit = null;
+            gameState.currentTurn = remoteTurn;
+            const lastBox = document.getElementById('last-hand-box');
+            if (lastBox) lastBox.style.display = 'none';
+        }
         updated = true;
     }
 

@@ -39,64 +39,91 @@ function normalizeBidsArray(rawBids) {
     return [];
 }
 
-function checkBiddingEnd() {
-    gameState.bids = normalizeBidsArray(gameState.bids);
-    const nonPassOrDouble = b => b !== 'Passo' && b !== 'X' && b !== 'XX';
-    const hasAnyContractBid = gameState.bids.some(nonPassOrDouble);
-
-    // 4 Passo iniziali consecutivi (solo se non c'è mai stata alcuna dichiarazione)
-    const isAllPass = (!hasAnyContractBid && gameState.bids.length === 4 && gameState.bids.every(b => b === 'Passo'));
-
-    // Dopo almeno una dichiarazione valida, servono 3 Passo consecutivi DOPO l'ultima dichiarazione valida
+function getAuctionResult(rawBids, dealer) {
+    const bids = normalizeBidsArray(rawBids);
+    const safeDealer = Number.isInteger(Number(dealer)) && Number(dealer) >= 0 && Number(dealer) <= 3
+        ? Number(dealer) : 0;
+    const isContractBid = b => typeof b === 'string' && b !== 'Passo' && b !== 'X' && b !== 'XX';
     let lastContractIdx = -1;
-    for (let i = gameState.bids.length - 1; i >= 0; i--) {
-        if (nonPassOrDouble(gameState.bids[i])) {
-            lastContractIdx = i;
+    for (let i = bids.length - 1; i >= 0; i--) {
+        if (isContractBid(bids[i])) { lastContractIdx = i; break; }
+    }
+
+    // Una smazzata è passata solo se i primi quattro turni sono tutti Passo
+    // e non è mai stata effettuata una dichiarazione di contratto.
+    const allPass = lastContractIdx < 0 && bids.length >= 4 && bids.slice(0, 4).every(b => b === 'Passo');
+    const passesAfterLastBid = lastContractIdx >= 0 ? bids.slice(lastContractIdx + 1) : [];
+    const threePasses = lastContractIdx >= 0 && passesAfterLastBid.length >= 3 &&
+        passesAfterLastBid.slice(-3).every(b => b === 'Passo');
+
+    if (!allPass && !threePasses) {
+        return { ended: false, allPass: false, contract: null, declarer: null, leader: null, bids };
+    }
+    if (allPass) {
+        return { ended: true, allPass: true, contract: null, declarer: null, leader: null, bids };
+    }
+
+    const contract = bids[lastContractIdx];
+    const strain = contract.includes('NT') ? 'NT' : contract.slice(-1);
+    const lastBidderIdx = (safeDealer + lastContractIdx) % 4;
+    const declaringSide = lastBidderIdx % 2;
+    let declarerIdx = lastBidderIdx;
+
+    // Il dichiarante è il primo giocatore della coppia che ha dichiarato
+    // il seme finale del contratto, non necessariamente chi ha fatto l'ultima licita.
+    for (let i = 0; i <= lastContractIdx; i++) {
+        const bid = bids[i];
+        if (!isContractBid(bid)) continue;
+        const bidStrain = bid.includes('NT') ? 'NT' : bid.slice(-1);
+        const bidderIdx = (safeDealer + i) % 4;
+        if (bidStrain === strain && bidderIdx % 2 === declaringSide) {
+            declarerIdx = bidderIdx;
             break;
         }
     }
-    const passesAfterLastBid = (lastContractIdx >= 0) ? gameState.bids.slice(lastContractIdx + 1) : [];
-    const isThreePassesAfterBid = (lastContractIdx >= 0 && passesAfterLastBid.length >= 3 && passesAfterLastBid.slice(-3).every(b => b === 'Passo'));
 
-    if (isAllPass || isThreePassesAfterBid) {
-        gameState.biddingEnded = true;
+    return {
+        ended: true,
+        allPass: false,
+        contract,
+        declarer: PLAYERS[declarerIdx],
+        leader: PLAYERS[(declarerIdx + 1) % 4],
+        bids
+    };
+}
 
-        if (!hasAnyContractBid || lastContractIdx < 0) {
-            gameState.contract = null;
-            document.getElementById('status-bar').innerText = 'Tutti Passo - Smazzata licitata a vuoto.';
-            showHandSummary();
-            return;
-        }
+function checkBiddingEnd() {
+    const result = getAuctionResult(gameState.bids, gameState.dealer);
+    gameState.bids = result.bids;
+    if (!result.ended) return false;
 
-        gameState.contract = gameState.bids[lastContractIdx];
-        const finalStrain = gameState.contract.includes('NT') ? 'NT' : gameState.contract.slice(-1);
-        const lastBidderIdx = (gameState.dealer + lastContractIdx) % 4;
-        const declaringParity = lastBidderIdx % 2;
+    gameState.biddingEnded = true;
+    gameState.contract = result.contract;
+    gameState.declarer = result.declarer;
+    gameState.trumpSuit = result.contract
+        ? (result.contract.includes('NT') ? 'NT' : result.contract.slice(-1))
+        : null;
 
-        let declarerIdx = lastBidderIdx;
-        for (let i = 0; i <= lastContractIdx; i++) {
-            const b = gameState.bids[i];
-            if (!b || b === 'Passo' || b === 'X' || b === 'XX') continue;
-            const bStrain = b.includes('NT') ? 'NT' : b.slice(-1);
-            const bIdx = (gameState.dealer + i) % 4;
-            if ((bIdx % 2) === declaringParity && bStrain === finalStrain) {
-                declarerIdx = bIdx;
-                break;
-            }
-        }
-
-        gameState.declarer = PLAYERS[declarerIdx];
-        gameState.trumpSuit = finalStrain;
-        let leaderIdx = (declarerIdx + 1) % 4;
-        gameState.currentTurn = leaderIdx;
-
-        const lastBox = document.getElementById('last-hand-box');
-        if (lastBox) lastBox.style.display = 'none';
-
-        document.getElementById('status-bar').innerText = `Contratto: ${gameState.contract} (${gameState.declarer.toUpperCase()}). Muove ${PLAYERS[leaderIdx].toUpperCase()}`;
-        document.getElementById('score-tracker').style.display = 'block';
-        document.getElementById('trick-area').style.display = 'grid';
+    const lastBox = document.getElementById('last-hand-box');
+    if (result.allPass) {
+        gameState.currentTurn = (Number(gameState.dealer) + 4) % 4;
+        const status = document.getElementById('status-bar');
+        if (status) status.innerText = 'Tutti Passo - Smazzata licitata a vuoto.';
+        showHandSummary();
+        return true;
     }
+
+    // All'inizio della giocata l'attacco spetta alla sinistra del dichiarante.
+    // La sincronizzazione remota conserverà il turno solo se la mano è già iniziata.
+    gameState.currentTurn = PLAYERS.indexOf(result.leader);
+    if (lastBox) lastBox.style.display = 'none';
+    const status = document.getElementById('status-bar');
+    if (status) status.innerText = `Contratto: ${gameState.contract} (${gameState.declarer.toUpperCase()}). Muove ${result.leader.toUpperCase()}`;
+    const scoreTracker = document.getElementById('score-tracker');
+    const trickArea = document.getElementById('trick-area');
+    if (scoreTracker) scoreTracker.style.display = 'block';
+    if (trickArea) trickArea.style.display = 'grid';
+    return true;
 }
 
 function clearCompletedTrickByLeader() {
