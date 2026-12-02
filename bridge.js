@@ -27,27 +27,49 @@ function undoLastBid() {
 
 function toggleAlert() { alert('Allert registrato.'); }
 
-function checkBiddingEnd() {
-    let validBids = gameState.bids.filter(b => b !== 'Passo' && b !== 'X' && b !== 'XX');
-    let last3 = gameState.bids.slice(-3);
-    let last4 = gameState.bids.slice(-4);
+function normalizeBidsArray(rawBids) {
+    if (!rawBids) return [];
+    if (Array.isArray(rawBids)) return rawBids.filter(b => typeof b === 'string' && b.length > 0);
+    if (typeof rawBids === 'object') {
+        return Object.keys(rawBids)
+            .sort((a, b) => Number(a) - Number(b))
+            .map(k => rawBids[k])
+            .filter(b => typeof b === 'string' && b.length > 0);
+    }
+    return [];
+}
 
-    // 4 Passo iniziali = tutti passo; oppure 3 Passo consecutivi dopo almeno una dichiarazione valida
-    const isAllPass = (gameState.bids.length === 4 && validBids.length === 0 && last4.every(b => b === 'Passo'));
-    const isThreePassesAfterBid = (validBids.length > 0 && gameState.bids.length >= 4 && last3.every(b => b === 'Passo'));
+function checkBiddingEnd() {
+    gameState.bids = normalizeBidsArray(gameState.bids);
+    const nonPassOrDouble = b => b !== 'Passo' && b !== 'X' && b !== 'XX';
+    const hasAnyContractBid = gameState.bids.some(nonPassOrDouble);
+
+    // 4 Passo iniziali consecutivi (solo se non c'è mai stata alcuna dichiarazione)
+    const isAllPass = (!hasAnyContractBid && gameState.bids.length === 4 && gameState.bids.every(b => b === 'Passo'));
+
+    // Dopo almeno una dichiarazione valida, servono 3 Passo consecutivi DOPO l'ultima dichiarazione valida
+    let lastContractIdx = -1;
+    for (let i = gameState.bids.length - 1; i >= 0; i--) {
+        if (nonPassOrDouble(gameState.bids[i])) {
+            lastContractIdx = i;
+            break;
+        }
+    }
+    const passesAfterLastBid = (lastContractIdx >= 0) ? gameState.bids.slice(lastContractIdx + 1) : [];
+    const isThreePassesAfterBid = (lastContractIdx >= 0 && passesAfterLastBid.length >= 3 && passesAfterLastBid.slice(-3).every(b => b === 'Passo'));
 
     if (isAllPass || isThreePassesAfterBid) {
         gameState.biddingEnded = true;
 
-        if (validBids.length === 0) {
+        if (!hasAnyContractBid || lastContractIdx < 0) {
+            gameState.contract = null;
             document.getElementById('status-bar').innerText = 'Tutti Passo - Smazzata licitata a vuoto.';
             showHandSummary();
             return;
         }
 
-        gameState.contract = validBids[validBids.length - 1];
-        let lastBidIdx = gameState.bids.lastIndexOf(gameState.contract);
-        let declarerIdx = (gameState.dealer + lastBidIdx) % 4;
+        gameState.contract = gameState.bids[lastContractIdx];
+        let declarerIdx = (gameState.dealer + lastContractIdx) % 4;
         gameState.declarer = PLAYERS[declarerIdx];
 
         gameState.trumpSuit = gameState.contract.includes('NT') ? 'NT' : gameState.contract.slice(-1);
