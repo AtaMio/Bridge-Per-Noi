@@ -265,6 +265,9 @@ function updateUI() {
     let totalTricks = gameState.tricksWon.ns + gameState.tricksWon.ew;
     if (totalTricks === 13 || (gameState.biddingEnded && !gameState.contract)) {
         showHandSummary();
+    } else if (gameState.contract) {
+        const lastBox = document.getElementById('last-hand-box');
+        if (lastBox && !gameState.handCompleted) lastBox.style.display = 'none';
     }
 }
 

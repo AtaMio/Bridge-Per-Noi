@@ -76,6 +76,9 @@ function checkBiddingEnd() {
         let leaderIdx = (declarerIdx + 1) % 4;
         gameState.currentTurn = leaderIdx;
 
+        const lastBox = document.getElementById('last-hand-box');
+        if (lastBox) lastBox.style.display = 'none';
+
         document.getElementById('status-bar').innerText = `Contratto: ${gameState.contract} (${gameState.declarer.toUpperCase()}). Muove ${PLAYERS[leaderIdx].toUpperCase()}`;
         document.getElementById('score-tracker').style.display = 'block';
         document.getElementById('trick-area').style.display = 'grid';
@@ -337,7 +340,7 @@ function showHandSummary() {
     
     PLAYERS.forEach(p => {
         let pName = gameState.playersNames[p] ? ` (${gameState.playersNames[p]})` : '';
-        let initialHand = gameState.initialHands ? gameState.initialHands[p] : [];
+        let initialHand = (gameState.initialHands && Array.isArray(gameState.initialHands[p]) && gameState.initialHands[p].length > 0) ? gameState.initialHands[p] : (gameState.hands ? gameState.hands[p] : []);
         cardsHTML += `
             <div style="margin-bottom: 8px;">
                 <div style="font-weight: bold; color: #52b788; border-bottom: 1px solid #2d6a4f; margin-bottom: 2px;">
