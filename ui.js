@@ -116,7 +116,7 @@ function updateUI() {
             if ((gameState.mode === 'amici' || gameState.mode === 'insegnare') && gameState.playersNames[p]) {
                 const isMicActive = gameState.micStates[p];
                 const icon = isMicActive ? '🎙️' : '🔇';
-                const isSelf = (p === gameState.mySeat);
+                const isSelf = (p === gameState.mySeat) || (Array.isArray(gameState.mySeatsInsegnare) && gameState.mySeatsInsegnare.includes(p));
                 const cursorStyle = isSelf ? 'cursor:pointer;' : 'cursor:default;';
                 const titleText = isMicActive ? 'Microfono Attivo' : 'Microfono Disattivato';
                 micSpan.innerHTML = `<button onclick="toggleMicrophone('${p}')" style="background:none; border:none; ${cursorStyle} font-size:1.05rem; margin-left:3px;" title="${titleText}">${icon}</button>`;

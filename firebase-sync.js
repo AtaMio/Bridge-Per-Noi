@@ -46,14 +46,14 @@
     if (pin && !applyingRemote && window.bridgeFirebaseReady) {
       try {
         const data = JSON.parse(String(value));
-        // Usa set() sui singoli rami o update con espliciti null/array vuoti tramite set() per evitare che Firebase mantenga vecchie prese o vecchie licite
+        // Aggiornamento atomico singolo per evitare stati intermedi incoerenti tra dispositivi/browser diversi
         const payload = Object.assign({}, data);
-        // Preserva eventuale nodo voice senza sovrascriverlo con null
-        Object.keys(payload).forEach(k => {
-          if (k !== 'voice') {
-            tableRef(pin).child(k).set(payload[k]).catch(error => console.error('Salvataggio Firebase (' + k + '):', error));
-          }
-        });
+        delete payload.voice;
+        // Firebase Realtime Database rimuove le chiavi con valore null in update(), quindi garantiamo valori espliciti per array/oggetti
+        if (!Array.isArray(payload.bids)) payload.bids = [];
+        if (!Array.isArray(payload.playedCards)) payload.playedCards = [];
+        if (!Array.isArray(payload.trickHistory)) payload.trickHistory = [];
+        tableRef(pin).update(payload).catch(error => console.error('Salvataggio atomico Firebase:', error));
         subscribe(pin);
       } catch (error) { console.error('Dati tavolo non validi:', error); }
     }

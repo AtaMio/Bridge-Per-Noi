@@ -256,9 +256,12 @@ function syncMultiplayerState() {
     if (tableData.gameStarted && tableData.hands) {
         gameState.bids = (typeof normalizeBidsArray === 'function') ? normalizeBidsArray(tableData.bids) : (Array.isArray(tableData.bids) ? tableData.bids : []);
         gameState.currentBidder = tableData.currentBidder ?? gameState.currentBidder;
-        gameState.biddingEnded = tableData.biddingEnded ?? false;
+        gameState.biddingEnded = !!tableData.biddingEnded;
         gameState.handCompleted = !!tableData.handCompleted;
         gameState.contract = tableData.contract ?? null;
+        if (!gameState.biddingEnded && typeof checkBiddingEnd === 'function') {
+            checkBiddingEnd();
+        }
         gameState.hands = tableData.hands;
         gameState.initialHands = tableData.initialHands || tableData.hands;
         gameState.dealer = tableData.dealer ?? gameState.dealer;
