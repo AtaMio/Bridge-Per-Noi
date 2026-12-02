@@ -259,9 +259,8 @@ function syncMultiplayerState() {
         gameState.biddingEnded = !!tableData.biddingEnded;
         gameState.handCompleted = !!tableData.handCompleted;
         gameState.contract = tableData.contract ?? null;
-        if (!gameState.biddingEnded && typeof checkBiddingEnd === 'function') {
-            checkBiddingEnd();
-        }
+        // Lo stato condiviso è già autorevole: non ricalcolare la fine della licita
+        // su client riceventi (dealer/bids possono arrivare in momenti diversi).
         gameState.hands = tableData.hands;
         gameState.initialHands = tableData.initialHands || tableData.hands;
         gameState.dealer = tableData.dealer ?? gameState.dealer;
