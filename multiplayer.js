@@ -254,18 +254,25 @@ function syncMultiplayerState() {
     }
 
     if (tableData.gameStarted && tableData.hands) {
+        // Caricare prima tutti i dati che determinano la licita: checkBiddingEnd
+        // usa dealer e bids per ricavare dichiarante e attacco.
         gameState.bids = (typeof normalizeBidsArray === 'function') ? normalizeBidsArray(tableData.bids) : (Array.isArray(tableData.bids) ? tableData.bids : []);
         gameState.currentBidder = tableData.currentBidder ?? gameState.currentBidder;
+        gameState.dealer = tableData.dealer ?? gameState.dealer;
         gameState.biddingEnded = !!tableData.biddingEnded;
         gameState.handCompleted = !!tableData.handCompleted;
         gameState.contract = tableData.contract ?? null;
-        // Lo stato condiviso è già autorevole: non ricalcolare la fine della licita
-        // su client riceventi (dealer/bids possono arrivare in momenti diversi).
+        gameState.declarer = tableData.declarer ?? null;
+        gameState.trumpSuit = tableData.trumpSuit ?? (gameState.contract && gameState.contract.includes('NT') ? 'NT' : gameState.contract?.slice(-1));
+        gameState.currentTurn = tableData.currentTurn ?? gameState.currentTurn;
         gameState.hands = tableData.hands;
         gameState.initialHands = tableData.initialHands || tableData.hands;
-        gameState.dealer = tableData.dealer ?? gameState.dealer;
         gameState.boardNum = tableData.boardNum ?? gameState.boardNum;
-        gameState.currentTurn = tableData.currentTurn ?? gameState.currentTurn;
+        // Ricalcolo locale solo dopo aver applicato dealer e licita ricevuti.
+        // Se la licita termina qui, checkBiddingEnd imposta il turno d'attacco corretto.
+        if (!gameState.biddingEnded && typeof checkBiddingEnd === 'function') {
+            checkBiddingEnd();
+        }
         const rawTrick = tableData.trick || {};
         gameState.trick = {
             north: rawTrick.north || null,
@@ -278,8 +285,8 @@ function syncMultiplayerState() {
         gameState.tricksWon = tableData.tricksWon || { ns: 0, ew: 0 };
         gameState.trickHistory = tableData.trickHistory || [];
         gameState.playedCards = tableData.playedCards || [];
-        gameState.trumpSuit = tableData.trumpSuit ?? (gameState.contract && gameState.contract.includes('NT') ? 'NT' : gameState.contract?.slice(-1));
-        gameState.declarer = tableData.declarer ?? gameState.declarer;
+        // contract/declarer/trumpSuit/currentTurn sono già stati caricati prima
+        // del controllo della fine licita, per non sovrascrivere il turno appena calcolato.
         updated = true;
     }
 

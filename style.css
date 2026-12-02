@@ -620,3 +620,4 @@
     from { box-shadow: 0 0 16px rgba(82, 183, 136, 0.7), inset 0 0 10px rgba(82, 183, 136, 0.25); }
     to { box-shadow: 0 0 32px rgba(150, 255, 198, 1), inset 0 0 22px rgba(82, 183, 136, 0.55); }
 }
+.app-version { margin: -8px 0 14px; font-size: .85rem; font-weight: 700; letter-spacing: .08em; color: #d8f3dc; }
