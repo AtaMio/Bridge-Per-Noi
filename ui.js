@@ -263,11 +263,13 @@ function updateUI() {
     renderBiddingBox();
 
     let totalTricks = gameState.tricksWon.ns + gameState.tricksWon.ew;
-    if (totalTricks === 13 || (gameState.biddingEnded && !gameState.contract)) {
+    const allCardsPlayed = totalTricks === 13 || !!gameState.handCompleted;
+    const isPassOut = gameState.biddingEnded && !gameState.contract;
+    if (allCardsPlayed || isPassOut) {
         showHandSummary();
-    } else if (gameState.contract) {
+    } else {
         const lastBox = document.getElementById('last-hand-box');
-        if (lastBox && !gameState.handCompleted) lastBox.style.display = 'none';
+        if (lastBox) lastBox.style.display = 'none';
     }
 }
 

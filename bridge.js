@@ -69,10 +69,24 @@ function checkBiddingEnd() {
         }
 
         gameState.contract = gameState.bids[lastContractIdx];
-        let declarerIdx = (gameState.dealer + lastContractIdx) % 4;
-        gameState.declarer = PLAYERS[declarerIdx];
+        const finalStrain = gameState.contract.includes('NT') ? 'NT' : gameState.contract.slice(-1);
+        const lastBidderIdx = (gameState.dealer + lastContractIdx) % 4;
+        const declaringParity = lastBidderIdx % 2;
 
-        gameState.trumpSuit = gameState.contract.includes('NT') ? 'NT' : gameState.contract.slice(-1);
+        let declarerIdx = lastBidderIdx;
+        for (let i = 0; i <= lastContractIdx; i++) {
+            const b = gameState.bids[i];
+            if (!b || b === 'Passo' || b === 'X' || b === 'XX') continue;
+            const bStrain = b.includes('NT') ? 'NT' : b.slice(-1);
+            const bIdx = (gameState.dealer + i) % 4;
+            if ((bIdx % 2) === declaringParity && bStrain === finalStrain) {
+                declarerIdx = bIdx;
+                break;
+            }
+        }
+
+        gameState.declarer = PLAYERS[declarerIdx];
+        gameState.trumpSuit = finalStrain;
         let leaderIdx = (declarerIdx + 1) % 4;
         gameState.currentTurn = leaderIdx;
 
